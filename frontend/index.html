@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Twiggy Genie · AI Food Ordering over MCP</title>
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --bg-card: rgba(17, 24, 39, 0.85);
+      --bg-input: #0f172a;
+      --border: rgba(255, 255, 255, 0.1);
+      --orange: #f97316;
+      --rose: #f43f5e;
+      --emerald: #10b981;
+      --indigo: #6366f1;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top left, #1e1b4b 0%, #090d16 55%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .hidden { display: none !important; }
+
+    /* Navbar */
+    header {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 28px;
+      background: rgba(9, 13, 22, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .logo-box {
+      width: 42px; height: 42px; border-radius: 14px;
+      background: linear-gradient(135deg, var(--orange), var(--rose));
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 20px; color: #fff;
+      box-shadow: 0 8px 20px rgba(249, 115, 22, 0.35);
+    }
+    .brand-title { display: flex; align-items: center; gap: 8px; font-size: 19px; font-weight: 800; }
+    .brand-title span.accent { color: #fb923c; }
+    .mcp-pill {
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
+      padding: 3px 9px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15); color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .brand-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    .nav-actions { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+    .profile-pill {
+      background: rgba(30, 41, 59, 0.9); border: 1px solid var(--border);
+      padding: 7px 14px; border-radius: 999px; color: #e2e8f0; font-weight: 500;
+    }
+    .btn {
+      border: none; cursor: pointer; font-weight: 600; font-size: 12px;
+      padding: 8px 14px; border-radius: 12px; transition: 0.2s;
+    }
+    .btn-indigo { background: var(--indigo); color: #fff; }
+    .btn-indigo:hover { background: #4f46e5; }
+    .btn-dark { background: #1e293b; color: #cbd5e1; border: 1px solid var(--border); }
+    .btn-dark:hover { background: #4c0519; color: #fda4af; }
+
+    /* Auth Card */
+    #authSection {
+      flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px;
+    }
+    .auth-card {
+      width: 100%; max-width: 440px;
+      background: var(--bg-card); backdrop-filter: blur(20px);
+      border: 1px solid var(--border); border-radius: 24px;
+      padding: 28px; box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+    }
+    .auth-header { text-align: center; margin-bottom: 20px; }
+    .auth-tag { font-size: 11px; font-weight: 800; letter-spacing: 1.5px; color: #fb923c; text-transform: uppercase; }
+    .auth-header h2 { font-size: 24px; font-weight: 800; margin-top: 4px; }
+    .auth-header p { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+    .tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: #060911; padding: 5px; border-radius: 14px; margin-bottom: 18px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      border: none; padding: 9px; border-radius: 10px; font-size: 12px; font-weight: 700;
+      cursor: pointer; background: transparent; color: var(--text-muted);
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--orange), var(--rose)); color: #fff;
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3);
+    }
+
+    .form-group { margin-bottom: 12px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; }
+    input, select {
+      width: 100%; padding: 10px 12px; border-radius: 12px;
+      background: var(--bg-input); border: 1px solid var(--border);
+      color: #fff; font-size: 13px; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--orange); }
+
+    .btn-primary {
+      width: 100%; padding: 12px; border-radius: 14px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, var(--orange), var(--rose));
+      color: #fff; font-weight: 800; font-size: 14px; margin-top: 6px;
+      box-shadow: 0 10px 20px rgba(249, 115, 22, 0.25);
+    }
+    .btn-primary:hover { opacity: 0.94; }
+
+    .demo-divider { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+    .btn-demo {
+      width: 100%; padding: 11px; border-radius: 14px; cursor: pointer;
+      background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.3);
+      color: #fcd34d; font-size: 12px; font-weight: 700;
+    }
+    .btn-demo:hover { background: rgba(251, 191, 36, 0.18); }
+
+    /* Main App Workspace */
+    #appSection {
+      flex: 1; max-width: 1280px; width: 100%; margin: 0 auto; padding: 20px;
+      display: grid; grid-template-columns: 2fr 1fr; gap: 20px;
+    }
+    @media (max-width: 960px) { #appSection { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--bg-card); backdrop-filter: blur(16px);
+      border: 1px solid var(--border); border-radius: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      overflow: hidden;
+    }
+
+    /* Chat Panel */
+    .chat-panel { display: flex; flex-direction: column; height: 82vh; }
+    .chat-topbar {
+      padding: 14px 20px; border-bottom: 1px solid var(--border);
+      background: rgba(9, 13, 22, 0.5);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .chat-title { font-size: 12px; font-weight: 700; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.8px; }
+    .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border);
+      color: #e2e8f0; padding: 6px 12px; border-radius: 999px; font-size: 11px; cursor: pointer;
+    }
+    .chip:hover { background: rgba(249, 115, 22, 0.2); border-color: var(--orange); color: #fdba74; }
+
+    #chatMessages {
+      flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .welcome-box {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95));
+      border: 1px solid var(--border); border-radius: 18px; padding: 16px; font-size: 14px; line-height: 1.5;
+    }
+    .sample-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .sample-tag {
+      background: #090d16; border: 1px solid var(--border); padding: 5px 10px;
+      border-radius: 8px; font-size: 11px; color: #fcd34d;
+    }
+
+    .msg-user-wrap { display: flex; justify-content: flex-end; }
+    .msg-user {
+      background: linear-gradient(135deg, var(--orange), var(--rose));
+      color: #fff; padding: 11px 16px; border-radius: 18px 18px 4px 18px;
+      max-width: 75%; font-size: 14px; font-weight: 500;
+      box-shadow: 0 6px 16px rgba(249, 115, 22, 0.25);
+    }
+    .msg-bot-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 85%; }
+    .tools-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tool-badge {
+      font-size: 11px; border-radius: 10px; padding: 5px 10px; cursor: pointer;
+      background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #6ee7b7;
+    }
+    .tool-badge.blocked {
+      background: rgba(244, 63, 94, 0.15); border-color: rgba(244, 63, 94, 0.45); color: #fda4af;
+    }
+    .tool-badge pre {
+      margin-top: 6px; padding: 8px; background: #060911; border-radius: 8px;
+      font-size: 11px; color: #cbd5e1; max-width: 460px; overflow-x: auto;
+    }
+    .msg-bot {
+      background: #131c2e; border: 1px solid var(--border);
+      padding: 12px 16px; border-radius: 18px 18px 18px 4px;
+      font-size: 14px; line-height: 1.55; white-space: pre-wrap;
+    }
+
+    .chat-form {
+      padding: 14px; border-top: 1px solid var(--border); background: rgba(9, 13, 22, 0.6);
+      display: flex; gap: 10px;
+    }
+    .voice-btn {
+      background: #1e293b; border: 1px solid var(--border); border-radius: 14px;
+      padding: 0 15px; font-size: 18px; cursor: pointer;
+    }
+    .chat-form input { flex: 1; padding: 12px 16px; border-radius: 14px; }
+    .send-btn {
+      background: linear-gradient(135deg, var(--orange), var(--rose));
+      color: #fff; border: none; border-radius: 14px; padding: 0 22px;
+      font-weight: 700; font-size: 14px; cursor: pointer;
+    }
+
+    /* Right Side Cards */
+    .side-col { display: flex; flex-direction: column; gap: 20px; height: 82vh; overflow-y: auto; }
+    .side-card { padding: 20px; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .card-head h2 { font-size: 16px; font-weight: 800; }
+    .link-btn { background: none; border: none; color: var(--text-muted); font-size: 12px; cursor: pointer; }
+    .link-btn:hover { color: #fb7185; }
+
+    .empty-box {
+      text-align: center; padding: 24px 12px; border: 1px dashed var(--border);
+      border-radius: 16px; color: var(--text-muted); font-size: 12px; line-height: 1.5;
+    }
+    .cart-item {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #0c1220; border: 1px solid var(--border);
+      padding: 10px 14px; border-radius: 14px; margin-bottom: 8px;
+    }
+    .cart-footer { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .summary-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+    .total-row { display: flex; justify-content: space-between; font-size: 17px; font-weight: 800; margin-top: 6px; }
+    .btn-emerald {
+      width: 100%; margin-top: 12px; padding: 11px; border-radius: 14px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, #10b981, #14b8a6); color: #042f2e; font-weight: 800; font-size: 12px;
+    }
+
+    .order-card {
+      background: #0c1220; border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px; margin-bottom: 10px;
+    }
+    .order-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .status-badge {
+      font-size: 10px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+      background: rgba(99, 102, 241, 0.2); color: #a5b4fc;
+    }
+    .status-badge.delivered { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .status-badge.cancelled { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
+    .progress-track { width: 100%; height: 7px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-bottom: 8px; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--orange), var(--emerald)); transition: width 0.5s; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navbar -->
+  <header>
+    <div class="brand">
+      <div class="logo-box">T</div>
+      <div>
+        <div class="brand-title">
+          Twiggy <span class="accent">Genie</span>
+          <span class="mcp-pill">● MCP Live</span>
+        </div>
+        <div class="brand-sub">Safe, Diet & Allergen-Guarded AI Commerce Agent</div>
+      </div>
+    </div>
+
+    <div id="userBadge" class="nav-actions hidden">
+      <span id="profileSummary" class="profile-pill"></span>
+      <button onclick="copyMcpToken()" class="btn btn-indigo">🔑 Copy MCP Token</button>
+      <button onclick="logout()" class="btn btn-dark">Logout</button>
+    </div>
+  </header>
+
+  <!-- Auth / Quick Profile Setup Screen -->
+  <section id="authSection">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-tag">India AI Open · Round 2</div>
+        <h2>Order Safely with Genie</h2>
+        <p>Your diet, allergens & budget are enforced in code at every step.</p>
+      </div>
+
+      <div class="tabs">
+        <button id="tabSignup" onclick="switchAuthTab('signup')" class="tab-btn active">Create Profile</button>
+        <button id="tabLogin" onclick="switchAuthTab('login')" class="tab-btn">Login</button>
+      </div>
+
+      <!-- Signup Form -->
+      <form id="signupForm" onsubmit="handleSignup(event)">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input id="sName" type="text" value="Jishan" required />
+        </div>
+        <div class="form-row form-group">
+          <div>
+            <label>Email</label>
+            <input id="sEmail" type="email" required placeholder="you@example.com" />
+          </div>
+          <div>
+            <label>Password</label>
+            <input id="sPass" type="password" required value="pass1234" />
+          </div>
+        </div>
+        <div class="form-row form-group">
+          <div>
+            <label>City</label>
+            <select id="sCity">
+              <option>Bengaluru</option>
+              <option>Mumbai</option>
+              <option>Delhi</option>
+              <option>Hyderabad</option>
+              <option>Chennai</option>
+              <option>Pune</option>
+            </select>
+          </div>
+          <div>
+            <label>Diet Preference</label>
+            <select id="sDiet">
+              <option value="veg">🥬 Vegetarian (Veg)</option>
+              <option value="jain">🪷 Jain</option>
+              <option value="eggetarian">🥚 Eggetarian</option>
+              <option value="nonveg">🍗 Non-Veg</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Delivery Address</label>
+          <input id="sAddress" type="text" value="Indiranagar, 100 Feet Road" required />
+        </div>
+        <div class="form-row form-group">
+          <div>
+            <label>Allergens</label>
+            <input id="sAllergens" type="text" placeholder="peanut, dairy, soy" />
+          </div>
+          <div>
+            <label>Default Budget (₹)</label>
+            <input id="sBudget" type="number" value="500" />
+          </div>
+        </div>
+        <button type="submit" class="btn-primary">Launch Twiggy Genie →</button>
+      </form>
+
+      <!-- Login Form -->
+      <form id="loginForm" onsubmit="handleLogin(event)" class="hidden">
+        <div class="form-group">
+          <label>Email</label>
+          <input id="lEmail" type="email" required />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input id="lPass" type="password" required />
+        </div>
+        <button type="submit" class="btn-primary">Login to Genie →</button>
+      </form>
+
+      <div class="demo-divider">
+        <button onclick="quickInstantSession()" class="btn-demo">
+          ⚡ 1-Click Instant Demo Session (Veg · No Peanuts · Bengaluru)
+        </button>
+      </div>
+      <p id="authError" style="color:#fb7185; font-size:12px; text-align:center; margin-top:10px;"></p>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main id="appSection" class="hidden">
+    <!-- Left: Genie Chat -->
+    <div class="panel chat-panel">
+      <div class="chat-topbar">
+        <span class="chat-title">✨ Genie Chat · Live MCP Tool Trace</span>
+        <div class="quick-chips">
+          <button onclick="sendQuickPrompt('Order something spicy under ₹300 that arrives in 30 minutes')" class="chip">🌶️ Spicy &lt; ₹300</button>
+          <button onclick="sendQuickPrompt('Show top rated restaurants in my city')" class="chip">⭐ Top Rated</button>
+          <button onclick="sendQuickPrompt('Preview my order')" class="chip">🧾 Preview Order</button>
+        </div>
+      </div>
+
+      <div id="chatMessages">
+        <div class="welcome-box">
+          👋 Namaste! Main <b style="color:#fb923c;">Twiggy Genie</b> hoon. Aap English ya Hinglish mein kuch bhi order kar sakte hain—main aapki <b>diet, allergens aur budget</b> ka poora dhyan rakhunga!
+          <div class="sample-tags">
+            <span class="sample-tag">"Order something spicy under ₹300 in 30 mins"</span>
+            <span class="sample-tag">"Make it two"</span>
+          </div>
+        </div>
+      </div>
+
+      <form onsubmit="sendMessage(event)" class="chat-form">
+        <button type="button" id="voiceBtn" onclick="startVoiceInput()" title="Voice Order (Bonus)" class="voice-btn">🎙️</button>
+        <input id="chatInput" type="text" placeholder="Type or speak your order (e.g., 'Get me spicy paneer under 300')..." />
+        <button type="submit" class="send-btn">Send</button>
+      </form>
+    </div>
+
+    <!-- Right: Cart & Orders -->
+    <div class="side-col">
+      <div class="panel side-card">
+        <div class="card-head">
+          <h2>🛒 Live Cart</h2>
+          <button onclick="clearCart()" class="link-btn">Clear Cart</button>
+        </div>
+        <div id="cartRestaurant" style="font-size:12px; color:#fb923c; font-weight:700; margin-bottom:10px;"></div>
+        <div id="cartItems">
+          <div class="empty-box">Your cart is empty.<br/>Ask Genie to add dishes!</div>
+        </div>
+        <div id="cartFooter" class="cart-footer hidden">
+          <div class="summary-row">
+            <span>Estimated Delivery ETA</span>
+            <span id="cartEta" style="color:#f8fafc; font-weight:700;">-- mins</span>
+          </div>
+          <div class="total-row">
+            <span>Grand Total</span>
+            <span id="cartTotal" style="color:#fb923c;">₹0</span>
+          </div>
+          <button onclick="sendQuickPrompt('Preview my order so I can confirm')" class="btn-emerald">
+            🧾 Generate Order Preview
+          </button>
+        </div>
+      </div>
+
+      <div class="panel side-card" style="flex:1;">
+        <div class="card-head">
+          <h2>🛵 Live Order Tracker</h2>
+          <button onclick="refreshOrders()" class="link-btn" style="color:#818cf8;">↻ Refresh</button>
+        </div>
+        <div id="ordersList">
+          <div class="empty-box">No active orders yet.</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let token = localStorage.getItem("twg_token") || "";
+    let userProfile = null;
+    let chatHistory = [];
+    let orderPollTimer = null;
+    const STAGES = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"];
+
+    window.onload = async () => { if (token) await loadSession(); };
+
+    function switchAuthTab(tab) {
+      document.getElementById("signupForm").classList.toggle("hidden", tab !== "signup");
+      document.getElementById("loginForm").classList.toggle("hidden", tab !== "login");
+      document.getElementById("tabSignup").classList.toggle("active", tab === "signup");
+      document.getElementById("tabLogin").classList.toggle("active", tab === "login");
+    }
+
+    async function handleSignup(e) {
+      e.preventDefault();
+      const allergens = document.getElementById("sAllergens").value.split(",").map(s => s.trim()).filter(Boolean);
+      const body = {
+        name: document.getElementById("sName").value,
+        email: document.getElementById("sEmail").value,
+        password: document.getElementById("sPass").value,
+        city: document.getElementById("sCity").value,
+        diet: document.getElementById("sDiet").value,
+        address: document.getElementById("sAddress").value,
+        allergens,
+        budget: parseInt(document.getElementById("sBudget").value || "500"),
+      };
+      const res = await fetch("/api/auth/signup", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) { document.getElementById("authError").innerText = data.detail || "Signup failed"; return; }
+      token = data.token;
+      localStorage.setItem("twg_token", token);
+      await loadSession();
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const res = await fetch("/api/auth/login", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: document.getElementById("lEmail").value, password: document.getElementById("lPass").value }),
+      });
+      const data = await res.json();
+      if (!res.ok) { document.getElementById("authError").innerText = data.detail || "Login failed"; return; }
+      token = data.token;
+      localStorage.setItem("twg_token", token);
+      await loadSession();
+    }
+
+    async function quickInstantSession() {
+      const res = await fetch("/api/eval/token", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget: 500 }),
+      });
+      const data = await res.json();
+      token = data.token;
+      localStorage.setItem("twg_token", token);
+      await loadSession();
+    }
+
+    async function loadSession() {
+      const res = await fetch("/api/auth/me", { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) { logout(); return; }
+      userProfile = await res.json();
+      document.getElementById("authSection").classList.add("hidden");
+      document.getElementById("appSection").classList.remove("hidden");
+      document.getElementById("userBadge").classList.remove("hidden");
+      const allg = userProfile.allergens.length ? userProfile.allergens.join(", ") : "None";
+      document.getElementById("profileSummary").innerText =
+        `📍 ${userProfile.city} · 🥗 ${userProfile.diet.toUpperCase()} · ⚠️ ${allg}`;
+      await refreshCart();
+      await refreshOrders();
+      if (!orderPollTimer) orderPollTimer = setInterval(refreshOrders, 4000);
+    }
+
+    function logout() { localStorage.removeItem("twg_token"); token = ""; location.reload(); }
+
+    function copyMcpToken() {
+      navigator.clipboard.writeText(token);
+      alert("Bearer Token copied! Use it in Claude Desktop / Cursor / MCP Inspector for /mcp.");
+    }
+
+    function sendQuickPrompt(text) {
+      document.getElementById("chatInput").value = text;
+      sendMessage(new Event("submit"));
+    }
+
+    async function sendMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+
+      appendUserBubble(text);
+      const botContainer = createBotBubble();
+
+      const res = await fetch("/api/chat/stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ message: text, history: chatHistory }),
+      });
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n\n");
+        buffer = lines.pop();
+
+        for (const line of lines) {
+          if (!line.startsWith("data: ")) continue;
+          const raw = line.slice(6).trim();
+          if (raw === "[DONE]") continue;
+          try {
+            const evt = JSON.parse(raw);
+            if (evt.type === "tool_call") addToolBadge(botContainer.toolsDiv, evt.data);
+            else if (evt.type === "message") {
+              botContainer.textDiv.innerText = evt.content;
+              chatHistory.push({ role: "user", content: text });
+              chatHistory.push({ role: "assistant", content: evt.content });
+              if (evt.cart) renderCart(evt.cart);
+              await refreshOrders();
+            }
+          } catch (err) {}
+        }
+      }
+      scrollChat();
+    }
+
+    function appendUserBubble(text) {
+      const box = document.getElementById("chatMessages");
+      const div = document.createElement("div");
+      div.className = "msg-user-wrap";
+      div.innerHTML = `<div class="msg-user">${escapeHtml(text)}</div>`;
+      box.appendChild(div);
+      scrollChat();
+    }
+
+    function createBotBubble() {
+      const box = document.getElementById("chatMessages");
+      const wrapper = document.createElement("div");
+      wrapper.className = "msg-bot-wrap";
+      const toolsDiv = document.createElement("div");
+      toolsDiv.className = "tools-row";
+      const textDiv = document.createElement("div");
+      textDiv.className = "msg-bot";
+      textDiv.innerText = "✨ Genie is checking menu & guardrails...";
+      wrapper.appendChild(toolsDiv);
+      wrapper.appendChild(textDiv);
+      box.appendChild(wrapper);
+      scrollChat();
+      return { toolsDiv, textDiv };
+    }
+
+    function addToolBadge(container, tc) {
+      const blocked = JSON.stringify(tc.result || {}).includes("GUARDRAIL_BLOCKED");
+      const badge = document.createElement("details");
+      badge.className = `tool-badge ${blocked ? "blocked" : ""}`;
+      badge.innerHTML = `
+        <summary>⚙️ ${tc.tool}(${JSON.stringify(tc.args)})</summary>
+        <pre>${escapeHtml(JSON.stringify(tc.result, null, 2))}</pre>
+      `;
+      container.appendChild(badge);
+      scrollChat();
+    }
+
+    async function refreshCart() {
+      const res = await fetch("/api/cart", { headers: { Authorization: `Bearer ${token}` } });
+      if (res.ok) renderCart(await res.json());
+    }
+
+    function renderCart(cart) {
+      const itemsDiv = document.getElementById("cartItems");
+      const footer = document.getElementById("cartFooter");
+      const restDiv = document.getElementById("cartRestaurant");
+
+      if (!cart.items || cart.items.length === 0) {
+        restDiv.innerText = "";
+        itemsDiv.innerHTML = `<div class="empty-box">Your cart is empty.<br/>Ask Genie to add dishes!</div>`;
+        footer.classList.add("hidden");
+        return;
+      }
+
+      restDiv.innerText = `🏪 ${cart.restaurant_name}`;
+      itemsDiv.innerHTML = cart.items.map(i => `
+        <div class="cart-item">
+          <div>
+            <div style="font-weight:700; font-size:13px;">${escapeHtml(i.name)}</div>
+            <div style="font-size:11px; color:#94a3b8;">Qty: ${i.quantity} × ₹${i.unit_price}</div>
+          </div>
+          <div style="font-weight:800; font-size:13px; color:#fdba74;">₹${i.subtotal}</div>
+        </div>
+      `).join("");
+
+      document.getElementById("cartEta").innerText = `${cart.estimated_eta_minutes} mins`;
+      document.getElementById("cartTotal").innerText = `₹${cart.total_amount}`;
+      footer.classList.remove("hidden");
+    }
+
+    async function clearCart() {
+      const res = await fetch("/api/cart/clear", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+      if (res.ok) renderCart(await res.json());
+    }
+
+    async function refreshOrders() {
+      if (!token) return;
+      const res = await fetch("/api/orders", { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) return;
+      const orders = await res.json();
+      const box = document.getElementById("ordersList");
+      if (!orders.length) {
+        box.innerHTML = `<div class="empty-box">No active orders yet.</div>`;
+        return;
+      }
+      box.innerHTML = orders.map(o => {
+        const idx = STAGES.indexOf(o.status);
+        const pct = o.status === "CANCELLED" ? 100 : Math.max(15, ((idx + 1) / STAGES.length) * 100);
+        const cls = o.status === "DELIVERED" ? "delivered" : o.status === "CANCELLED" ? "cancelled" : "";
+        return `
+          <div class="order-card">
+            <div class="order-top">
+              <span style="font-family:monospace; font-weight:800; color:#fb923c;">${o.order_id}</span>
+              <span class="status-badge ${cls}">${o.status}</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width:${pct}%;"></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:11px; color:#94a3b8;">
+              <span>Total: <b style="color:#f8fafc;">₹${o.total_amount}</b></span>
+              <span>ETA: <b style="color:#f8fafc;">${o.eta_minutes}m</b></span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function startVoiceInput() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) { alert("Voice input works best in Google Chrome or Edge."); return; }
+      const rec = new SpeechRec();
+      rec.lang = "en-IN";
+      document.getElementById("voiceBtn").innerText = "🔴";
+      rec.onresult = (event) => {
+        document.getElementById("chatInput").value = event.results[0][0].transcript;
+        document.getElementById("voiceBtn").innerText = "🎙️";
+      };
+      rec.onerror = () => { document.getElementById("voiceBtn").innerText = "🎙️"; };
+      rec.start();
+    }
+
+    function scrollChat() {
+      const box = document.getElementById("chatMessages");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+  </script>
+</body>
+</html>
